@@ -1,0 +1,8 @@
+QuestieDB 1.1.16 adaptado al cliente 5.4.8 (18414)
+
+Es la base de datos original de QuestieDB (GPL-3.0, ver LICENSE.md) con estos cambios:
+- Los datos de misiones, criaturas, objetos y textos en espanol se guardan en MoP548\ en un formato
+  compacto que este cliente puede leer (el original usa funciones de clientes modernos).
+- src\read\baked.lua lee ese formato y descifra cada ficha solo cuando hace falta.
+- Las coordenadas se guardan con dos decimales.
+Original: https://github.com/Questie/QuestieDB

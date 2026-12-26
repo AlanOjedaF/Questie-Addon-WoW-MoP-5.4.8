@@ -1,0 +1,25 @@
+Questie 12.22.0 y QuestieDB 1.1.16 adaptados a WoW Mists of Pandaria 5.4.8 (18414)
+===================================================================================
+
+Adaptación no oficial de Questie (https://github.com/Questie/Questie), de sus autores
+originales. Licencia GPLv3: ver LICENSE. No pidas ayuda de esta versión al equipo de Questie.
+
+INSTALAR
+  Copia las carpetas Questie y QuestieDB en Interface\AddOns y reinicia el juego.
+  QuestieTrace no hace falta: solo recoge datos para los desarrolladores de Questie.
+
+USAR
+  Botón del minimapa: clic izquierdo abre el diario de misiones; clic derecho, el menú;
+  Mayús + clic izquierdo, las opciones.
+  /questie help lista los comandos.
+
+QUÉ CAMBIA RESPECTO AL ORIGINAL
+  - MoP548\ contiene las funciones de clientes modernos que 5.4.8 no tiene.
+  - Los iconos PNG están convertidos a TGA.
+  - Unos pocos archivos de Modules\ llevan retoques puntuales.
+
+LIMITACIONES EN 5.4.8
+  - "Ocultar iconos en zonas sin explorar" no tiene efecto.
+  - Sin iconos en las placas de nombre ni rutas de patrulla en el minimapa.
+  - La Isla Intemporal no aparece en el mapa del continente.
+  - Sin cronómetro de modo desafío en el rastreador.

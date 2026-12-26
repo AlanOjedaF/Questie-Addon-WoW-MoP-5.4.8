@@ -1,0 +1,81 @@
+## Interface: 50400
+## Title: QuestieDB|cFF00FF00 v1.1.16|r
+## Author: Logonz, Muehe, TheCrux, BreakBB, Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium y colaboradores
+## Notes: Base de datos de Questie. Adaptado a Mists of Pandaria 5.4.8 (18414).
+## Version: 1.1.16
+## X-Contract-Version: 7
+## X-Flavor: Mists
+## X-Mode: baked
+## X-License: GPL-3.0
+
+MoP548\Inicio.lua
+MoP548\DatosQuest.lua
+MoP548\DatosNpc.lua
+MoP548\DatosItem.lua
+MoP548\DatosObject.lua
+MoP548\Idioma_esMX.lua
+src\config.lua
+src\meta\normalize.lua
+src\meta\codec.lua
+src\meta\questMeta.lua
+src\meta\npcMeta.lua
+src\meta\itemMeta.lua
+src\meta\objectMeta.lua
+src\corrections\tablePatch.lua
+src\read\baked.lua
+src\corrections\enum\constants.lua
+src\corrections\enum\items.lua
+src\corrections\enum\quests.lua
+src\corrections\enum\npcs.lua
+src\corrections\enum\professions.lua
+src\corrections\enum\factions.lua
+src\corrections\enum\zones.lua
+src\corrections\enum\phases.lua
+src\corrections\enum\icons.lua
+src\corrections\enum\waypoints.lua
+src\corrections\enum\expansions.lua
+src\support\data.lua
+src\support\_begin.lua
+support\Zones\dungeons.lua
+support\Zones\subZoneToParentZone.lua
+support\Zones\instanceIdToAreaId.lua
+support\DropTables\itemDropCorrections.lua
+support\Zones\MoP\areaIdToUiMapId.lua
+support\Zones\MoP\uiMapIdToAreaId.lua
+support\QuestXP\xpDB-mop.lua
+support\FactionTemplates\factionTemplateMoP.lua
+support\DropTables\mopItemDrops.lua
+support\DropTables\cataItemDrops.lua
+src\support\_end.lua
+src\read\shared.lua
+src\corrections\registry.lua
+src\corrections\compat.lua
+src\corrections\register.lua
+src\corrections\_begin.lua
+src\corrections\Era\classicQuestFixes.lua
+src\corrections\Era\classicNPCFixes.lua
+src\corrections\Era\classicItemFixes.lua
+src\corrections\Era\classicObjectFixes.lua
+src\corrections\Tbc\tbcQuestFixes.lua
+src\corrections\Tbc\tbcNPCFixes.lua
+src\corrections\Tbc\tbcItemFixes.lua
+src\corrections\Tbc\tbcObjectFixes.lua
+src\corrections\Wotlk\wotlkQuestFixes.lua
+src\corrections\Wotlk\wotlkNPCFixes.lua
+src\corrections\Wotlk\wotlkItemFixes.lua
+src\corrections\Wotlk\wotlkObjectFixes.lua
+src\corrections\Cata\cataQuestFixes.lua
+src\corrections\Cata\cataNPCFixes.lua
+src\corrections\Cata\cataItemFixes.lua
+src\corrections\Cata\cataObjectFixes.lua
+src\corrections\MoP\mopQuestFixes.lua
+src\corrections\MoP\mopNPCFixes.lua
+src\corrections\MoP\mopObjectFixes.lua
+src\corrections\manifest.lua
+src\corrections\_end.lua
+src\l10n\overlay.lua
+src\ui\modeIndicator.lua
+deprecations.lua
+src\deprecation.lua
+src\api.lua
+src\support\eraToForever.lua
