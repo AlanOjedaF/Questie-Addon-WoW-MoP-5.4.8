@@ -104,6 +104,25 @@ function GetAvailableQuestInfo(i)
   return trivial, daily and 2 or 1, repeatable, legendary, 0
 end
 
+-- Ultimas incidencias, en QuestieConfig.global.mopLog, para poder averiguar que ha fallado
+do
+  local early = {}
+  function MoPNote(text)
+    local Q = env.Questie
+    local list = Q and Q.db and Q.db.global
+    if list then
+      list.mopLog = list.mopLog or {}
+      list = list.mopLog
+      for _, t in ipairs(early) do list[#list + 1] = t end
+      early = {}
+    else
+      list = early
+    end
+    list[#list + 1] = date("%d/%m %H:%M:%S ") .. tostring(text):sub(1, 300)
+    while #list > 40 do table.remove(list, 1) end
+  end
+end
+
 -- Avisos que este cliente no da: mision retirada del registro y mision entregada.
 do
   local known, turning = nil, {}
@@ -119,7 +138,7 @@ do
   end
   local f = G.CreateFrame("Frame")
   for _, e in ipairs({"QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "PLAYER_ENTERING_WORLD"}) do f:RegisterEvent(e) end
-  f:SetScript("OnEvent", function(_, event, _, id)
+  local function Check(event, id)
     if event == "QUEST_ACCEPTED" then
       if known and id then known[id] = true end
       return
@@ -132,6 +151,7 @@ do
     for q in pairs(known) do
       if not now[q] and (whole or GetQuestLogIndexByID(q) == 0) then
         known[q] = nil
+        MoPNote(("retirada %d, entregada=%s, hecha=%s"):format(q, tostring(turning[q] ~= nil), tostring(IsQuestFlaggedCompleted(q) and true or false)))
         if turning[q] and GetTime() - turning[q].at < 15 then
           MoPFireEvent("QUEST_TURNED_IN", q, turning[q].xp, turning[q].money)
         end
@@ -140,6 +160,87 @@ do
       end
     end
     for q in pairs(now) do known[q] = true end
+  end
+  f:SetScript("OnEvent", function(_, event, _, id) Check(event, id) end)
+
+  -- Repaso cada 2 segundos, por si algun aviso no llega o su receptor falla: lo que Questie tiene
+  -- como activo y ya no esta en el registro se retira, y los cambios de los objetivos se releen.
+  local Active, Handler, Available, Icons, lastText
+  local missing = {}
+  local function Gone(q, now, whole) return not now[q] and (whole or GetQuestLogIndexByID(q) == 0) end
+  local function HasOldIcon(names)
+    for _, name in pairs(names) do
+      local data = _G[name] and _G[name].data
+      if data and data.Type ~= "available" and not (data.ObjectiveData and data.ObjectiveData.IsPartyObjective) then return true end
+    end
+    return false
+  end
+  local function Clear(q)
+    local done = IsQuestFlaggedCompleted(q) and true or false
+    MoPNote(("repaso: %d seguia en Questie, hecha=%s"):format(q, tostring(done)))
+    if Active.Get(q) then
+      if done then
+        MoPSafe(Handler.QuestTurnedIn, q)
+      else
+        MoPSafe(function() QuestieLoader:ImportModule("QuestLifecycle"):AbandonQuest(q) end)
+        MoPSafe(QuestieLoader:ImportModule("QuestLogCache").RemoveQuest, q)
+      end
+      Active.Remove(q)
+    end
+    if done and Questie.db.char.complete[q] == nil then Questie.db.char.complete[q] = true end
+    Available.RemoveQuest(q, function() Available.CalculateAndDrawAll() end)
+  end
+  local function LogText()
+    local t = {}
+    for i = 1, (GetNumQuestLogEntries()) do
+      local title, _, _, header, _, complete, _, id = GetQuestLogTitle(i)
+      if title and not header then
+        t[#t + 1] = id .. ":" .. tostring(complete)
+        for n = 1, GetNumQuestLeaderBoards(i) or 0 do
+          local text, _, done = GetQuestLogLeaderBoard(n, i)
+          t[#t + 1] = tostring(text) .. tostring(done)
+        end
+      end
+    end
+    return table.concat(t, "|")
+  end
+  local function Review()
+    if not (Questie and Questie.started) then return end
+    if not Active then
+      Active = QuestieLoader:ImportModule("ActiveQuests")
+      Handler = QuestieLoader:ImportModule("QuestEventHandler")
+      Available = QuestieLoader:ImportModule("AvailableQuests")
+      Icons = QuestieLoader:ImportModule("QuestieMap")
+    end
+    Check("REPASO")
+    local now, whole = Scan()
+    local suspects = {}
+    for q in Active.Iterate() do
+      if Gone(q, now, whole) then suspects[q] = true end
+    end
+    for q, names in pairs(Icons.questIdFrames) do
+      if not now[q] and HasOldIcon(names) and Gone(q, now, whole) then suspects[q] = true end
+    end
+    for q in pairs(missing) do if not suspects[q] then missing[q] = nil end end
+    for q in pairs(suspects) do
+      missing[q] = (missing[q] or 0) + 1
+      if missing[q] >= 3 then missing[q] = nil; Clear(q) end
+    end
+    local text = LogText()
+    if text ~= lastText then
+      if lastText then
+        Handler.UnitQuestLogChanged("player")
+        Handler.QuestLogUpdate()
+      end
+      lastText = text
+    end
+  end
+  local wait = 0
+  f:SetScript("OnUpdate", function(_, elapsed)
+    wait = wait + elapsed
+    if wait < 2 then return end
+    wait = 0
+    MoPSafe(Review)
   end)
   hooksecurefunc(G, "GetQuestReward", function()
     local id = GetQuestID()
@@ -367,7 +468,25 @@ do
 end
 UserScaledFontGameNormal, UserScaledFontGameHighlight, UserScaledFontGameDisable = GameFontNormal, GameFontHighlight, GameFontDisable
 BACKDROP_DIALOG_32_32 = {bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileEdge = true, tileSize = 32, edgeSize = 32, insets = {left = 11, right = 12, top = 12, bottom = 11}}
-function securecallfunction(f, ...) return f(...) end
+-- Como en los clientes modernos: un fallo en un receptor se anota y no corta a los demas
+do
+  local function Result(ok, ...)
+    if ok then return ... end
+    MoPNote("error: " .. tostring((...)))
+    local h = geterrorhandler()
+    if h then pcall(h, (...)) end
+  end
+  function securecallfunction(f, ...) return Result(pcall(f, ...)) end
+end
+-- en este cliente UnitInParty("player") puede decir que si aunque se juegue solo
+function UnitInParty(unit)
+  if not IsInGroup() then return nil end
+  return G.UnitInParty(unit)
+end
+function UnitInRaid(unit)
+  if not IsInRaid() then return nil end
+  return G.UnitInRaid(unit)
+end
 CreateAnchor = function(point, rel, relPoint, x, y)
   local a = {point = point, rel = rel, relPoint = relPoint, x = x or 0, y = y or 0}
   function a:SetPoint(f, clear) if clear then f:ClearAllPoints() end f:SetPoint(self.point, self.rel, self.relPoint or self.point, self.x, self.y) end

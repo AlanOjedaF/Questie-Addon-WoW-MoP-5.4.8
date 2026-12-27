@@ -17,6 +17,7 @@ setfenv(1, env.MoPDefine)
 function MoPSafe(f, ...)
   local ok, err = pcall(f, ...)
   if not ok then
+    if MoPNote then MoPNote("error: " .. tostring(err)) end
     local h = geterrorhandler()
     if h then h(err) end
   end
