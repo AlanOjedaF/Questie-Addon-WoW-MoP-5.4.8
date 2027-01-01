@@ -169,6 +169,7 @@ function _QuestieFrame.OnLeave(self)
 
     QuestieFrame.ResetHoverHighlights(self)
     GameTooltip.ShownAsMapIcon = false
+    MoPReturnTooltip()
 end
 
 ---@param self IconFrame

@@ -292,6 +292,26 @@ function MoPUnproxy(f)
   return f
 end
 
+-- A pantalla completa el juego esconde UIParent, y GameTooltip con el. Mientras se senala un
+-- icono de ese mapa, el cuadro cuelga del mapa; al salir del icono o cerrarlo vuelve a su sitio.
+local borrowed
+function MoPReturnTooltip()
+  if not borrowed then return end
+  borrowed = nil
+  local tip = G.GameTooltip
+  tip:Hide()
+  tip:SetParent(G.UIParent)
+  tip:SetFrameStrata("TOOLTIP")
+end
+function MoPBorrowTooltip(tip, icon)
+  if tip ~= G.GameTooltip or borrowed or icon.miniMapIcon or G.UIParent:IsVisible() or not realMap:IsVisible() then return end
+  borrowed = true
+  tip:Hide()
+  tip:SetParent(realMap)
+  tip:SetFrameStrata("TOOLTIP")
+end
+map:HookScript("OnHide", MoPReturnTooltip)
+
 -- avisar solo cuando cambia de verdad el mapa mostrado
 local shownUi, shownScale
 local function Check()

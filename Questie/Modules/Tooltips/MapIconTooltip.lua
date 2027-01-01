@@ -109,6 +109,7 @@ function MapIconTooltip.ShowOnTooltip(self, Tooltip, owner, icons)
     if owner then
         pathTooltip = Tooltip
     end
+    MoPBorrowTooltip(Tooltip, self)
     Tooltip:SetOwner(owner or self, "ANCHOR_CURSOR"); --"ANCHOR_CURSOR" or (self, self)
 
     local maxDistCluster = 1
@@ -253,6 +254,18 @@ function MapIconTooltip.ShowOnTooltip(self, Tooltip, owner, icons)
     for _, icon in ipairs(icons or {}) do
         handleMapIcon(icon, true)
     end
+
+    -- 5.4.8: la mision del icono senalado va la primera, y su nombre sale siempre
+    local hoveredQuest
+    if self.data.Type ~= "available" and self.data.Type ~= "complete" and not self.data.ManualTooltipData
+        and self.data.Id and QuestieDB.GetQuest(self.data.Id) then
+        hoveredQuest = self.data.Id
+        if not questOrder[hoveredQuest] then
+            local objective = self.data.ObjectiveData
+            questOrder[hoveredQuest] = {{[objective and objective.Description or self.data.Name or ""] = {}}}
+        end
+    end
+    Tooltip.hoveredQuest = hoveredQuest
 
     Tooltip.npcAndObjectOrder = npcAndObjectOrder
     Tooltip.giverRankIcons = giverRankIcons
@@ -448,7 +461,24 @@ function MapIconTooltip.ShowOnTooltip(self, Tooltip, owner, icons)
         end
 
         -- tooltips for objectives of active quests, by quest level
-        for _, questId in ipairs(QuestieLib:SortQuestIDsByLevel(self.questOrder, true)) do -- this logic really needs to be improved
+        local questIds = QuestieLib:SortQuestIDsByLevel(self.questOrder, true)
+        local giverRows = #tooltipRows
+        local locale = GetLocale()
+        local alsoNear = (locale == "esMX" or locale == "esES") and "También cerca:" or "Also nearby:"
+        if self.hoveredQuest then
+            for i, questId in ipairs(questIds) do
+                if questId == self.hoveredQuest then
+                    table.remove(questIds, i)
+                    table.insert(questIds, 1, questId)
+                    break
+                end
+            end
+        end
+        for index, questId in ipairs(questIds) do -- this logic really needs to be improved
+            if self.hoveredQuest and index == 2 then
+                tooltipRows:AddLine(" ")
+                tooltipRows:AddLine(alsoNear, 0.6, 0.6, 0.6)
+            end
             local textList = self.questOrder[questId]
             ---@type Quest
             local quest = QuestieDB.GetQuest(questId);
@@ -527,6 +557,16 @@ function MapIconTooltip.ShowOnTooltip(self, Tooltip, owner, icons)
             if shift and Questie.db.profile.enableTooltipsNextInChain and Questie.db.profile.enableTooltipsNextInChainOnActiveQuests then
                 _AddNextInChainRows(tooltipRows, questId)
             end
+        end
+
+        -- Quien da otras misiones junto al icono, detras de la mision del propio icono
+        if self.hoveredQuest and giverRows > 0 and #tooltipRows > giverRows then
+            local givers = {}
+            for i = 1, giverRows do givers[i] = table.remove(tooltipRows, 1) end
+            table.remove(tooltipRows, 1) -- la linea en blanco que los separaba
+            tooltipRows:AddLine(" ")
+            if #questIds == 1 then tooltipRows:AddLine(alsoNear, 0.6, 0.6, 0.6) end
+            for _, row in ipairs(givers) do tooltipRows[#tooltipRows + 1] = row end
         end
 
         if next(self.npcAndObjectOrder) and next(self.manualOrder) then
